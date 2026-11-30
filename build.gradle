@@ -1,0 +1,164 @@
+plugins {
+    id 'cpp'
+    id 'google-test-test-suite'
+    id 'org.wpilib.GradleRIO'
+}
+
+// Per-exercise lines (the only two that differ between exercises).
+def codeblvdExercise = 'turret'
+def codeblvdClass = 'Turret'
+
+wpi.cpp.debugSimulation = false
+wpi.sim.addGui().defaultEnabled = false
+
+// versions.json sits next to the project (a stamped template) or up to four folders above it.
+def versionsFile = (0..4).collect { n ->
+    def d = projectDir
+    n.times { d = d?.parentFile }
+    d == null ? null : new File(d, 'versions.json')
+}.find { it != null && it.exists() }
+def versions = new groovy.json.JsonSlurper().parse(versionsFile)
+
+// The grader is downloaded only by `grade`. A stamped copy sets the first two properties in gradle.properties.
+// ".invalid" can never resolve by accident.
+def graderUrl = findProperty('graderRepo') ?: 'https://grader.invalid/maven'
+def graderVersion = findProperty('codeblvdGraderVersion') ?: 'unstamped'
+def graderPlatform = findProperty('codeblvdGraderPlatform') ?: 'linuxx86-64'   // maintainer override for local proofs
+def wantGrade = gradle.startParameter.taskNames.any { it == 'grade' }
+
+repositories {
+    maven {
+        url = graderUrl
+        allowInsecureProtocol = graderUrl.startsWith('http://localhost') || graderUrl.startsWith('http://127.0.0.1')
+        content { includeGroup 'dev.codeblvd' }
+        metadataSources { mavenPom(); artifact() }
+    }
+}
+
+configurations {
+    grader {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+}
+
+// Declared always, resolved only when `grade` needs the zip, so plain `test` never touches the network.
+dependencies {
+    grader "dev.codeblvd:${codeblvdExercise}-grader-cpp:${graderVersion}:${graderPlatform}@zip"
+}
+
+def graderDir = layout.buildDirectory.dir('grader').get().asFile
+def exeName = 'wpilibUserProgramCatch2Test'
+
+// Readable stops for the three common mistakes. They run in the closures that need the zip, so they never
+// affect plain `test`.
+def abbreviatedGrade = gradle.startParameter.taskNames.any { it != 'grade' && !it.startsWith('-') && 'grade'.startsWith(it) }
+def checkGraderSetup = {
+    if (abbreviatedGrade) {
+        throw new GradleException('Run ./gradlew grade with the full word.')
+    }
+    if (graderVersion == 'unstamped') {
+        throw new GradleException(
+            'This copy has no grader version yet. Download the exercise from the Codeblvd site ' +
+            '(or ask your mentor for a stamped copy); it comes with the grader address filled in.')
+    }
+    // Only the default platform is checked; a maintainer who passes -PcodeblvdGraderPlatform knows what they do.
+    def arch = System.getProperty('os.arch')
+    def hostOk = System.getProperty('os.name') == 'Linux' && (arch == 'amd64' || arch == 'x86_64')
+    if (findProperty('codeblvdGraderPlatform') == null && !hostOk) {
+        throw new GradleException(
+            'The C++ grader is built for Linux x86_64 only. Use a Codespace or an x86_64 dev container.')
+    }
+}
+
+tasks.register('unpackGrader', Sync) {
+    // The zip is resolved lazily, when the task runs.
+    from { checkGraderSetup(); zipTree(configurations.grader.singleFile) }
+    into graderDir
+}
+
+model {
+    components {
+        wpilibUserProgram(NativeExecutableSpec) {
+            targetPlatform wpi.platforms.desktop
+            sources.cpp {
+                source { srcDir 'src/main/cpp' }
+                exportedHeaders { srcDir 'src/main/include' }
+            }
+            wpi.cpp.enableExternalTasks(it)
+            wpi.sim.enable(it)
+            wpi.cpp.deps.wpilib(it)
+        }
+    }
+    testSuites {
+        wpilibUserProgramCatch2Test(GoogleTestTestSuiteSpec) {
+            testing $.components.wpilibUserProgram
+            sources.cpp {
+                source {
+                    srcDir 'src/test/cpp'
+                    include '**/*.cpp'
+                }
+                if (wantGrade) {
+                    source { srcDir new File(graderDir, 'src') }
+                }
+            }
+            wpi.cpp.enableExternalTasks(it)
+            wpi.cpp.deps.wpilib(it)
+            wpi.cpp.deps.catch2(it)
+            if (wantGrade) {
+                binaries.all {
+                    cppCompiler.args '-I' + new File(graderDir, 'include').path
+                    linker.args new File(graderDir, "lib/libcodeblvd_${codeblvdExercise}.a").path
+                }
+            }
+        }
+    }
+}
+
+if (wantGrade) {
+    tasks.configureEach { t ->
+        if (t.name.startsWith('compileWpilibUserProgramCatch2Test') || t.name.startsWith('linkWpilibUserProgramCatch2Test')) {
+            t.dependsOn 'unpackGrader'
+        }
+    }
+}
+
+// `test` runs the visible smoke tests (release build only; the debug build doubles the time).
+tasks.register('test') {
+    group = 'verification'
+    description = 'Runs the visible smoke tests.'
+    dependsOn 'checkWpilibUserProgramCatch2TestReleaseGoogleTestExe'
+}
+
+tasks.register('grade', Exec) {
+    group = 'verification'
+    description = "Runs the hidden grader on your ${codeblvdClass} and prints the score table."
+    dependsOn 'unpackGrader', 'installWpilibUserProgramCatch2TestReleaseGoogleTestExe'
+    workingDir layout.buildDirectory.dir("install/${exeName}/release")
+    commandLine "./${exeName}", '[grade]'
+    environment 'CODEBLVD_OUT_DIR', layout.buildDirectory.dir('codeblvd').get().asFile.path
+    environment 'CODEBLVD_WPILIB', versions.wpilib
+    outputs.upToDateWhen { false }
+    timeout = java.time.Duration.ofMinutes(3)
+    doFirst {
+        // A stale score from an earlier run must never be recorded as this run's result.
+        delete layout.buildDirectory.file('codeblvd/score.json')
+        file(layout.buildDirectory.dir('codeblvd')).mkdirs()
+    }
+}
+
+// Appends one line per grade to .codeblvd/history.jsonl (local file, never uploaded).
+tasks.register('recordGrade') {
+    def scoreFile = layout.buildDirectory.file('codeblvd/score.json')
+    def historyFile = layout.projectDirectory.file('.codeblvd/history.jsonl')
+    onlyIf { scoreFile.get().asFile.exists() }
+    doLast {
+        def score = new groovy.json.JsonSlurper().parse(scoreFile.get().asFile)
+        def utc = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()
+        def line = groovy.json.JsonOutput.toJson([utc: utc, total: score.total, passed: score.passed])
+        def f = historyFile.asFile
+        f.parentFile.mkdirs()
+        f << line << System.lineSeparator()
+    }
+}
+tasks.named('grade') { finalizedBy 'recordGrade' }

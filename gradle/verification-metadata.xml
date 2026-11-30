@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.3.xsd">
+   <configuration>
+      <verify-metadata>false</verify-metadata>
+      <verify-signatures>false</verify-signatures>
+      <trusted-artifacts>
+         <trust group="^(?!dev\.codeblvd$).*" regex="true"/>
+      </trusted-artifacts>
+   </configuration>
+   <components>
+      <component group="dev.codeblvd" name="turret-grader-cpp" version="0.1.0">
+         <artifact name="turret-grader-cpp-0.1.0-linuxx86-64.zip"><sha256 value="9edaa55249a608cf33f87bae996933792a012a5fd94443264f31e7cf42a5389c"/></artifact>
+      </component>
+   </components>
+</verification-metadata>

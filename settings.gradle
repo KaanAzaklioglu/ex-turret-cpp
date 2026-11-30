@@ -1,0 +1,14 @@
+pluginManagement {
+    // versions.json lives next to the project (a stamped template) or up to four folders above it
+    // (the monorepo copy sits four levels below the repo root).
+    def vf = (0..4).collect { n ->
+        def d = settingsDir
+        n.times { d = d?.parentFile }
+        d == null ? null : new File(d, 'versions.json')
+    }.find { it != null && it.exists() }
+    def v = new groovy.json.JsonSlurper().parse(vf)
+    plugins { id 'org.wpilib.GradleRIO' version v.wpilib }
+    repositories { gradlePluginPortal() }
+}
+
+rootProject.name = 'turret-cpp'

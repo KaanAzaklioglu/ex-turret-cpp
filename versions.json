@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "wpilib": "2027.0.0-alpha-8",
+  "gradle": "9.4.1",
+  "jdk": "25",
+  "gcc": "14",
+  "cxxStandard": "23",
+  "ubuntu": "26.04",
+  "node": "26",
+  "junit": "5.13.4",
+  "catch2": "3.16.0"
+}
