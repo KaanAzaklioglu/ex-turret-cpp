@@ -59,8 +59,8 @@ def checkGraderSetup = {
     }
     if (graderVersion == 'unstamped') {
         throw new GradleException(
-            'This copy has no grader version yet. Download the exercise from the Codeblvd site ' +
-            '(or ask your mentor for a stamped copy); it comes with the grader address filled in.')
+            'This copy has no grader version yet. Create your repo with "Use this template" on the exercise ' +
+            'page of the Codeblvd site; a repo made that way has the grader address filled in.')
     }
     // Only the default platform is checked; a maintainer who passes -PcodeblvdGraderPlatform knows what they do.
     def arch = System.getProperty('os.arch')

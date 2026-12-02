@@ -10,8 +10,8 @@
       </trusted-artifacts>
    </configuration>
    <components>
-      <component group="dev.codeblvd" name="turret-grader-cpp" version="0.1.0">
-         <artifact name="turret-grader-cpp-0.1.0-linuxx86-64.zip"><sha256 value="9edaa55249a608cf33f87bae996933792a012a5fd94443264f31e7cf42a5389c"/></artifact>
+      <component group="dev.codeblvd" name="turret-grader-cpp" version="0.1.1">
+         <artifact name="turret-grader-cpp-0.1.1-linuxx86-64.zip"><sha256 value="baab20b501ab8540967876924882a3f5a3b84b78406b9a6e7864b17916530b49"/></artifact>
       </component>
    </components>
 </verification-metadata>
