@@ -59,7 +59,7 @@ A score of 85 or more out of 100 is a green. If the turret never gets near the g
 1. `./gradlew test` builds your code and runs the four smoke tests (release build only). On the starter exactly one is red and its message names the step to do next. Make that one green first. The very first C++ build downloads about 140 MB of WPILib files, so give it a minute.
 2. `./gradlew grade` downloads the grader (once), runs your `Turret` through the scenarios and prints a score table with a short tip for every check that lost points. Run it as often as you like. Type the whole word `grade`: a shortened name such as `gr` is refused with a message.
 
-The C++ grader is built for Linux x86_64 only. Use a Codespace or an x86_64 dev container; `./gradlew grade` on another kind of computer stops with a message that says so.
+The C++ grader is built for Linux: x86_64 (Codespaces and x86_64 dev containers) and, when the template lists it, arm64 (an arm64 Linux dev container, for example one built on an Apple-silicon Mac; the starter picks the right grader by itself). On any other kind of computer `./gradlew grade` stops with a message that says so.
 
 The grade also writes two files under `build/codeblvd/`:
 

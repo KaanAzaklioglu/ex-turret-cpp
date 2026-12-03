@@ -12,6 +12,7 @@
    <components>
       <component group="dev.codeblvd" name="turret-grader-cpp" version="0.1.1">
          <artifact name="turret-grader-cpp-0.1.1-linuxx86-64.zip"><sha256 value="baab20b501ab8540967876924882a3f5a3b84b78406b9a6e7864b17916530b49"/></artifact>
+         <artifact name="turret-grader-cpp-0.1.1-linuxarm64.zip"><sha256 value="071b62fc5fa2af71312b7830a92c249c442417ae41117c8ec32d15492820266c"/></artifact>
       </component>
    </components>
 </verification-metadata>

@@ -23,7 +23,14 @@ def versions = new groovy.json.JsonSlurper().parse(versionsFile)
 // ".invalid" can never resolve by accident.
 def graderUrl = findProperty('graderRepo') ?: 'https://grader.invalid/maven'
 def graderVersion = findProperty('codeblvdGraderVersion') ?: 'unstamped'
-def graderPlatform = findProperty('codeblvdGraderPlatform') ?: 'linuxx86-64'   // maintainer override for local proofs
+// The grader zip matches the computer that builds: Linux x86_64 (Codespaces, x86_64 dev containers) or Linux arm64
+// (a dev container built on an Apple-silicon Mac). -PcodeblvdGraderPlatform is a maintainer override for local proofs.
+// codeblvdGraderPlatforms (set when the template is made) lists the platforms that have a published zip.
+def hostArch = System.getProperty('os.arch')
+def hostPlatform = System.getProperty('os.name') != 'Linux' ? null
+    : (hostArch == 'amd64' || hostArch == 'x86_64') ? 'linuxx86-64'
+    : (hostArch == 'aarch64' || hostArch == 'arm64') ? 'linuxarm64' : null
+def graderPlatform = findProperty('codeblvdGraderPlatform') ?: (hostPlatform ?: 'linuxx86-64')
 def wantGrade = gradle.startParameter.taskNames.any { it == 'grade' }
 
 repositories {
@@ -63,11 +70,17 @@ def checkGraderSetup = {
             'page of the Codeblvd site; a repo made that way has the grader address filled in.')
     }
     // Only the default platform is checked; a maintainer who passes -PcodeblvdGraderPlatform knows what they do.
-    def arch = System.getProperty('os.arch')
-    def hostOk = System.getProperty('os.name') == 'Linux' && (arch == 'amd64' || arch == 'x86_64')
-    if (findProperty('codeblvdGraderPlatform') == null && !hostOk) {
-        throw new GradleException(
-            'The C++ grader is built for Linux x86_64 only. Use a Codespace or an x86_64 dev container.')
+    if (findProperty('codeblvdGraderPlatform') == null) {
+        if (hostPlatform == null) {
+            throw new GradleException(
+                'The C++ grader is built for Linux (x86_64 or arm64) only. Use a Codespace or an x86_64 dev container.')
+        }
+        def published = (findProperty('codeblvdGraderPlatforms') ?: '').toString().split(',').collect { it.trim() }.findAll { it }
+        if (published && !published.contains(hostPlatform)) {
+            throw new GradleException(
+                "There is no C++ grader for ${hostPlatform} for this exercise yet (published: ${published.join(', ')}). " +
+                'Use a Codespace or an x86_64 dev container.')
+        }
     }
 }
 
