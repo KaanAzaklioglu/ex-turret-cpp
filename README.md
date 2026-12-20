@@ -8,6 +8,16 @@ Make a simulated turret turn to a goal angle and hold it. You write the control 
 
 The new idea: the goal is a wrapped angle between -pi and pi, but your encoder is not wrapped, and the turret can turn a bit more than one full turn each way. Many goals can be reached two ways, one turn apart. Pick the physical angle that is inside the legal range and nearest where the turret is now.
 
+## The real game
+
+The replay CAD is a gear-driven turret from FRC 2022 RAPID REACT. Robots that year turned a shooter toward the Upper Hub (a ring 4 ft across, 8 ft 8 in up) while they drove, and fired Cargo: red or blue balls, 9.5 in across. The picture shows a segment of the Hub rim with its green vision tape, lowered so it fits, and one Cargo of each colour.
+
+| Named heading | Goal | What you see on the CAD |
+| ------------- | ---- | ----------------------- |
+| Hub ahead | 0 rad | the shooter points at the rim |
+| Hub to the left | a quarter turn (pi / 2 rad) | the shooter points to the left, seen from above |
+| Hub behind | pi rad, which is also -pi rad | one heading with two physical angles: the wrapped goal this exercise is about |
+
 ## What is in this project
 
 | Path | What it is |
